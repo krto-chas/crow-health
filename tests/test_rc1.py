@@ -128,3 +128,27 @@ def test_pg_roundtrip(tmp_path):
         ).json()["observation_count"]
         >= 1
     )
+
+
+def test_changed_prefix_is_not_an_append(tmp_path):
+    path = tmp_path / "store.jsonl"
+    row = sample()
+    JsonlObservationStore(path).append((row,))
+    index = JsonlObservationIndex(path)
+    index.rebuild()
+    path.write_bytes(
+        path.read_bytes().replace(row.observation_id.encode(), b"different").replace(b"\n", b"\r\n")
+    )
+    with pytest.raises(ValueError, match="does not match"):
+        index.query(ObservationQuery())
+
+
+def test_valid_append_preserves_index_prefix(tmp_path):
+    path = tmp_path / "store.jsonl"
+    store = JsonlObservationStore(path)
+    index = JsonlObservationIndex(path)
+    first, second = sample(), sample()
+    store.append((first,))
+    index.rebuild()
+    store.append((second,))
+    assert index.query(ObservationQuery()) == (first, second)

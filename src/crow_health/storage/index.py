@@ -84,7 +84,10 @@ class JsonlObservationIndex:
         if self._store_path.exists():
             end = entries[-1].byte_offset + entries[-1].byte_length if entries else 0
             if end != self._store_path.stat().st_size:
-                entries = self._scan_store()
+                scanned = self._scan_store()
+                if scanned[: len(entries)] != entries:
+                    raise ValueError("Observation index does not match the current store content")
+                entries = scanned
         matches = tuple(entry for entry in entries if _matches(entry, query))
         if not matches or not self._store_path.exists():
             return ()
