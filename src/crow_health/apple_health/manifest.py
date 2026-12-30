@@ -13,7 +13,10 @@ def load_manifest(path: Path) -> tuple[AppleHealthManifestEntry, ...]:
 
 
 def load_manifest_payload(payload: object) -> tuple[AppleHealthManifestEntry, ...]:
-    if not isinstance(payload, dict) or payload.get("schema_version") != "crow-health.apple-health-manifest.v1":
+    if (
+        not isinstance(payload, dict)
+        or payload.get("schema_version") != "crow-health.apple-health-manifest.v1"
+    ):
         raise ValueError("Unsupported Apple Health manifest schema")
     raw_entries = payload.get("entries")
     if not isinstance(raw_entries, list):

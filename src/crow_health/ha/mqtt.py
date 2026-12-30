@@ -41,9 +41,7 @@ class HomeAssistantMqttAdapter:
     def _metric_messages(self, metric: SnapshotMetric) -> tuple[HaMqttMessage, HaMqttMessage]:
         object_id = _slug(metric.metric)
         state_topic = f"{self._state_prefix}/{self._device_id}/{object_id}/state"
-        config_topic = (
-            f"{self._discovery_prefix}/sensor/{self._device_id}/{object_id}/config"
-        )
+        config_topic = f"{self._discovery_prefix}/sensor/{self._device_id}/{object_id}/config"
         config: dict[str, Any] = {
             "name": metric.display_name,
             "unique_id": f"{self._device_id}_{object_id}",

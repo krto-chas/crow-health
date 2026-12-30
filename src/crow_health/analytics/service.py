@@ -27,9 +27,7 @@ class AnalyticsService:
     def __init__(self, statistics: DescriptiveStatistics) -> None:
         self._statistics = statistics
 
-    def moving_average(
-        self, query: AnalyticsQuery, *, window_days: int = 7
-    ) -> MovingAverageResult:
+    def moving_average(self, query: AnalyticsQuery, *, window_days: int = 7) -> MovingAverageResult:
         if window_days < 1:
             raise ValueError("window_days must be at least 1")
         summary = self._summary(query)
@@ -92,9 +90,9 @@ class AnalyticsService:
         start = query.observed_from.date() if query.observed_from else None
         end = query.observed_to.date() if query.observed_to else None
         if start is None and summary.first_observed_at is not None:
-            start = summary.first_observed_at.date()
+            start = summary.daily[0].day if summary.daily else summary.first_observed_at.date()
         if end is None and summary.last_observed_at is not None:
-            end = summary.last_observed_at.date()
+            end = summary.daily[-1].day if summary.daily else summary.last_observed_at.date()
         if start is None or end is None:
             return CompletenessResult(query.metric, start, end, 0, 0, 0, None)
         if end < start:

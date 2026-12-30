@@ -51,10 +51,7 @@ class ObservationCatalog:
                 resolved.metric_prefix
             ):
                 continue
-            if (
-                resolved.parser_name is not None
-                and observation.parser_name != resolved.parser_name
-            ):
+            if resolved.parser_name is not None and observation.parser_name != resolved.parser_name:
                 continue
             if (
                 resolved.source_evidence_id is not None
@@ -64,8 +61,7 @@ class ObservationCatalog:
             grouped.setdefault(observation.metric, []).append(observation)
 
         entries = tuple(
-            _entry(metric, tuple(observations))
-            for metric, observations in sorted(grouped.items())
+            _entry(metric, tuple(observations)) for metric, observations in sorted(grouped.items())
         )
         return ObservationCatalogResult(
             metrics=entries,
@@ -80,14 +76,12 @@ def _entry(metric: str, observations: tuple[Observation, ...]) -> MetricCatalogE
         for observation in observations
         if observation.observed_at is not None
     )
-    days: set[date] = {timestamp.date() for timestamp in timestamps}
+    days: set[date] = {o.analysis_day() for o in observations if o.observed_at is not None}
     value_types = tuple(sorted({_value_type(observation.value) for observation in observations}))
     units = tuple(sorted({observation.unit for observation in observations}, key=_unit_key))
     numeric_count = sum(_is_numeric(observation.value) for observation in observations)
     statistics_supported = (
-        numeric_count == len(observations)
-        and len(units) <= 1
-        and bool(observations)
+        numeric_count == len(observations) and len(units) <= 1 and bool(observations)
     )
     return MetricCatalogEntry(
         metric=metric,

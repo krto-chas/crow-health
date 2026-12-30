@@ -46,9 +46,7 @@ def test_builds_discovery_and_state_messages() -> None:
     messages = HomeAssistantMqttAdapter().messages(snapshot())
 
     assert len(messages) == 2
-    assert messages[0].topic == (
-        "homeassistant/sensor/crow_health/sleep_score_overall/config"
-    )
+    assert messages[0].topic == ("homeassistant/sensor/crow_health/sleep_score_overall/config")
     assert '"unique_id": "crow_health_sleep_score_overall"' in messages[0].payload
     assert '"unit_of_measurement": "score"' in messages[0].payload
     assert messages[1].topic == "crow-health/crow_health/sleep_score_overall/state"

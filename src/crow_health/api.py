@@ -1,23 +1,27 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Awaitable, Callable
 from dataclasses import asdict
 from datetime import date, datetime
 from pathlib import Path
+from secrets import compare_digest
 from typing import Annotated, Any
 
-from fastapi import FastAPI, Header, HTTPException, Query
+from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
 
 from crow_health.analytics import AnalyticsService
 from crow_health.apple_health.intake import AppleHealthManifestIntake
 from crow_health.catalog import CatalogQuery, ObservationCatalog
 from crow_health.registry import UnknownMetricError, default_metric_registry
-from crow_health.runtime import runtime_identity
+from crow_health.secrets import secret
 from crow_health.snapshot import SnapshotQuery, SnapshotService
 from crow_health.statistics import DescriptiveStatistics, StatisticsQuery
-from crow_health.storage import JsonlObservationIndex, JsonlObservationStore
-from crow_health.timeline import ObservationTimeline, TimelineQuery
+from crow_health.storage import JsonlObservationIndex, JsonlObservationStore, ObservationStore
+from crow_health.storage.postgres import PostgresStore
+from crow_health.timeline import ObservationTimeline, QuerySource, TimelineQuery
 
 API_VERSION = "crow-health.api.v1"
 ObservedFromQuery = Annotated[datetime | None, Query(alias="from")]
@@ -27,6 +31,8 @@ WindowDaysQuery = Annotated[int, Query(ge=1)]
 
 def create_app(
     *,
+    read_token: str | None = None,
+    database_url: str | None = None,
     store_path: Path | None = None,
     index_path: Path | None = None,
     apple_health_intake_root: Path | None = None,
@@ -37,11 +43,22 @@ def create_app(
     intake_root = apple_health_intake_root or Path(
         os.getenv("CROW_HEALTH_APPLE_MANIFEST_ROOT", "data/evidence/apple-health-manifests")
     )
-    intake_token = apple_health_intake_token or os.getenv("CROW_HEALTH_APPLE_MANIFEST_TOKEN")
+    intake_token = apple_health_intake_token or secret("CROW_HEALTH_APPLE_MANIFEST_TOKEN")
     intake = AppleHealthManifestIntake(intake_root, intake_token) if intake_token else None
     registry = default_metric_registry()
-    observation_store = JsonlObservationStore(store)
-    observation_index = JsonlObservationIndex(store, configured_index)
+    access = read_token or secret("CROW_HEALTH_READ_TOKEN")
+    if access and access == intake_token:
+        raise ValueError("Separate read and intake credentials required")
+    dsn = database_url or secret("CROW_HEALTH_DATABASE_URL")
+    observation_store: ObservationStore
+    observation_index: QuerySource
+    if dsn:
+        pg = PostgresStore(dsn)
+        observation_store = pg
+        observation_index = pg
+    else:
+        observation_store = JsonlObservationStore(store)
+        observation_index = JsonlObservationIndex(store, configured_index)
     timeline = ObservationTimeline(observation_index)
     statistics = DescriptiveStatistics(timeline)
     analytics = AnalyticsService(statistics)
@@ -53,15 +70,28 @@ def create_app(
         description="Read access to Crow Health data plus authenticated evidence intake.",
     )
 
+    @app.middleware("http")
+    async def protect(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        if request.scope["path"] not in ("/health", "/v1/apple-health/manifests"):
+            if not access:
+                return JSONResponse({"detail": "Read access disabled"}, status_code=503)
+            if not compare_digest(
+                request.headers.get("authorization", "").encode(), f"Bearer {access}".encode()
+            ):
+                return JSONResponse(
+                    {"detail": "Unauthorized"},
+                    status_code=401,
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
     @app.get("/health")
-    def health() -> dict[str, Any]:
-        identity = runtime_identity()
-        return {
-            "status": "ok",
-            "api_version": API_VERSION,
-            "runtime": identity.to_dict(),
-            "apple_health_manifest_intake": intake is not None,
-        }
+    def health() -> dict[str, str]:
+        return {"status": "ok", "api_version": API_VERSION}
 
     @app.post("/v1/apple-health/manifests", status_code=201)
     def ingest_apple_health_manifest(

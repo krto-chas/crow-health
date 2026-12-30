@@ -9,3 +9,9 @@ data
 *.pyc
 *.pyo
 *.pyd
+
+.env
+.env.*
+secrets
+*.key
+*.jsonl

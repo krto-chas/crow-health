@@ -45,9 +45,7 @@ def test_default_registry_is_sorted_and_complete_for_sleep_parser() -> None:
     definitions = default_metric_registry().list(category="sleep")
 
     assert len(definitions) == 27
-    assert [item.metric for item in definitions] == sorted(
-        item.metric for item in definitions
-    )
+    assert [item.metric for item in definitions] == sorted(item.metric for item in definitions)
     assert definitions[0].category == "sleep"
 
 
@@ -73,15 +71,9 @@ def test_unknown_metric_fails_closed() -> None:
 
 def test_validates_observation_unit_and_type() -> None:
     registry = default_metric_registry()
-    registry.validate_observations(
-        (observation("sleep.score.overall", 80, "score"),)
-    )
+    registry.validate_observations((observation("sleep.score.overall", 80, "score"),))
 
     with pytest.raises(ValueError, match="expected unit"):
-        registry.validate_observations(
-            (observation("sleep.score.overall", 80, None),)
-        )
+        registry.validate_observations((observation("sleep.score.overall", 80, None),))
     with pytest.raises(TypeError, match="expected integer"):
-        registry.validate_observations(
-            (observation("sleep.score.overall", 80.5, "score"),)
-        )
+        registry.validate_observations((observation("sleep.score.overall", 80.5, "score"),))

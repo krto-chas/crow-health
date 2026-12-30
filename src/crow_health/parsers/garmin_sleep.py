@@ -30,7 +30,9 @@ class GarminSleepParser:
             try:
                 session, record_warnings = self.parse_session(raw)
             except (KeyError, TypeError, ValueError) as exc:
-                errors.append(ParseMessage(code="invalid_sleep_record", message=f"Record {index}: {exc}"))
+                errors.append(
+                    ParseMessage(code="invalid_sleep_record", message=f"Record {index}: {exc}")
+                )
                 continue
             observations.extend(self._observations(document, session))
             warnings.extend(
@@ -53,7 +55,12 @@ class GarminSleepParser:
         raw_scores = record.get("sleepScores")
         scores = raw_scores if isinstance(raw_scores, dict) else None
         if scores is None:
-            warnings.append(("legacy_sleep_scores_unavailable", "sleepScores is absent or not an object; score observations were omitted"))
+            warnings.append(
+                (
+                    "legacy_sleep_scores_unavailable",
+                    "sleepScores is absent or not an object; score observations were omitted",
+                )
+            )
 
         session = SleepSession(
             calendar_date=_date(record, "calendarDate"),
@@ -124,6 +131,9 @@ class GarminSleepParser:
                 value=value,
                 unit=unit,
                 observed_at=session.started_at,
+                observed_from=session.started_at,
+                observed_to=session.ended_at,
+                calendar_date=session.calendar_date,
                 imported_at=self._imported_at,
                 parser_name=self.name,
                 parser_version=self.version,
@@ -133,7 +143,14 @@ class GarminSleepParser:
         ]
 
     def _failure(self, document: SourceDocument, code: str, message: str) -> ParseResult:
-        return ParseResult(records=(), warnings=(), errors=(ParseMessage(code=code, message=message),), parser_name=self.name, parser_version=self.version, source_evidence_id=document.evidence_id)
+        return ParseResult(
+            records=(),
+            warnings=(),
+            errors=(ParseMessage(code=code, message=message),),
+            parser_name=self.name,
+            parser_version=self.version,
+            source_evidence_id=document.evidence_id,
+        )
 
 
 def _sleep_score(scores: dict[str, Any] | None) -> SleepScore | None:
@@ -163,7 +180,9 @@ def _object(value: object, field: str) -> dict[str, Any]:
     return value
 
 
-def _typed(source: dict[str, Any], field: str, predicate: Callable[[object], bool], expected: str) -> Any:
+def _typed(
+    source: dict[str, Any], field: str, predicate: Callable[[object], bool], expected: str
+) -> Any:
     if field not in source:
         raise KeyError(f"missing field {field}")
     value = source[field]
@@ -173,7 +192,12 @@ def _typed(source: dict[str, Any], field: str, predicate: Callable[[object], boo
 
 
 def _integer(source: dict[str, Any], field: str) -> int:
-    value = _typed(source, field, lambda item: isinstance(item, int) and not isinstance(item, bool), "an integer")
+    value = _typed(
+        source,
+        field,
+        lambda item: isinstance(item, int) and not isinstance(item, bool),
+        "an integer",
+    )
     return cast(int, value)
 
 
@@ -182,7 +206,12 @@ def _optional_integer(source: dict[str, Any], field: str) -> int | None:
 
 
 def _number(source: dict[str, Any], field: str) -> float:
-    value = _typed(source, field, lambda item: isinstance(item, (int, float)) and not isinstance(item, bool), "a number")
+    value = _typed(
+        source,
+        field,
+        lambda item: isinstance(item, (int, float)) and not isinstance(item, bool),
+        "a number",
+    )
     return float(value)
 
 

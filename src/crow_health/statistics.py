@@ -59,9 +59,7 @@ class DescriptiveStatistics:
             )
         )
         matching = tuple(
-            observation
-            for group in timeline.groups
-            for observation in group.observations
+            observation for group in timeline.groups for observation in group.observations
         )
         numeric, excluded_non_numeric = _numeric_observations(matching)
         unit = _common_unit(numeric)
@@ -117,7 +115,7 @@ def _daily_statistics(
     for observation, value in observations:
         if observation.observed_at is None:
             continue
-        grouped.setdefault(observation.observed_at.date(), []).append(value)
+        grouped.setdefault(observation.analysis_day(), []).append(value)
 
     return tuple(
         DailyStatistics(

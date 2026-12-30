@@ -32,8 +32,7 @@ class ParserRegistry:
             for parser in self._parsers
             if document.media_type in parser.supported_media_types
             and any(
-                fnmatch(document.source_path, pattern)
-                for pattern in parser.supported_path_patterns
+                fnmatch(document.source_path, pattern) for pattern in parser.supported_path_patterns
             )
         )
 

@@ -2,7 +2,9 @@
 
 ## Status
 
-Proposed for RC1 Pass 1.
+Revised in RC1 Pass 8. Use the official [Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api/) for individual non-commercial collection. Archive account exports as the historical reference. Keep business access separate. Live field coverage and history remain unverified. See [current procedure](../PERSONAL.md).
+
+## Historical evaluation from Pass 1
 
 ## Context
 

@@ -23,7 +23,9 @@ def _family(name: str) -> str:
     return re.sub(r"_\d+(?=\.json$)", "_<id>", value)
 
 
-def profile_json_families(path: Path, max_json_bytes: int = 10 * 1024 * 1024) -> tuple[JsonFamily, ...]:
+def profile_json_families(
+    path: Path, max_json_bytes: int = 10 * 1024 * 1024
+) -> tuple[JsonFamily, ...]:
     groups: dict[tuple[str, str], list[zipfile.ZipInfo]] = defaultdict(list)
     with zipfile.ZipFile(path) as archive:
         for info in archive.infolist():
@@ -50,10 +52,16 @@ def profile_json_families(path: Path, max_json_bytes: int = 10 * 1024 * 1024) ->
                             keys.update(str(key) for key in item)
                 else:
                     root_types.add(type(value).__name__)
-            result.append(JsonFamily(directory, family, len(infos), "+".join(sorted(root_types)), tuple(sorted(keys))))
+            result.append(
+                JsonFamily(
+                    directory, family, len(infos), "+".join(sorted(root_types)), tuple(sorted(keys))
+                )
+            )
     return tuple(result)
 
 
 def write_profile(families: tuple[JsonFamily, ...], destination: Path) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(json.dumps([asdict(item) for item in families], indent=2, sort_keys=True) + "\n")
+    destination.write_text(
+        json.dumps([asdict(item) for item in families], indent=2, sort_keys=True) + "\n"
+    )
