@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass
-from datetime import datetime
+from dataclasses import asdict, dataclass, replace
+from datetime import date, datetime
 from pathlib import Path
 from typing import Protocol
 
@@ -44,7 +44,7 @@ class JsonlObservationStore:
                 current[observation.observation_id] = observation
                 pending.append(observation)
                 continue
-            if stored != observation:
+            if not same_observation(stored, observation):
                 raise ObservationConflictError(
                     f"Observation ID has conflicting content: {observation.observation_id}"
                 )
@@ -88,9 +88,10 @@ class JsonlObservationStore:
 
 def _to_dict(observation: Observation) -> dict[str, object]:
     value = asdict(observation)
-    value["observed_at"] = (
-        observation.observed_at.isoformat() if observation.observed_at else None
-    )
+    value["observed_at"] = observation.observed_at.isoformat() if observation.observed_at else None
+    for field in ("observed_from", "observed_to", "calendar_date"):
+        stamp = getattr(observation, field)
+        value[field] = stamp.isoformat() if stamp is not None else None
     value["imported_at"] = observation.imported_at.isoformat()
     return value
 
@@ -107,6 +108,12 @@ def _from_dict(value: object) -> Observation:
         value=_observation_value(value.get("value")),
         unit=_optional_string(value, "unit"),
         observed_at=_optional_datetime(value, "observed_at"),
+        observed_from=_optional_datetime(value, "observed_from"),
+        observed_to=_optional_datetime(value, "observed_to"),
+        calendar_date=date.fromisoformat(_string(value, "calendar_date"))
+        if value.get("calendar_date") is not None
+        else None,
+        timezone_name=_optional_string(value, "timezone_name"),
         imported_at=_datetime(value, "imported_at"),
         parser_name=_string(value, "parser_name"),
         parser_version=_string(value, "parser_version"),
@@ -150,3 +157,10 @@ def _observation_value(value: object) -> int | float | str | bool | None:
     if value is None or isinstance(value, (int, float, str, bool)):
         return value
     raise TypeError("Stored observation value has an unsupported type")
+
+
+def same_observation(stored: Observation, candidate: Observation) -> bool:
+    """Preserve first ingestion time. Never overwrite conflicting measurements."""
+    return type(stored.value) is type(candidate.value) and stored == replace(
+        candidate, imported_at=stored.imported_at
+    )

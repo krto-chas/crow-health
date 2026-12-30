@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,3 +41,19 @@ class Observation:
     imported_at: datetime
     parser_name: str
     parser_version: str
+    observed_from: datetime | None = None
+    observed_to: datetime | None = None
+    calendar_date: date | None = None
+    timezone_name: str | None = None
+
+    def analysis_day(self) -> date:
+        if self.calendar_date is not None:
+            return self.calendar_date
+        if self.observed_at is None:
+            raise ValueError("Missing timestamp")
+        stamp = self.observed_at
+        if self.timezone_name:
+            if stamp.tzinfo is None:
+                raise ValueError("Timezone-aware timestamp required")
+            stamp = stamp.astimezone(ZoneInfo(self.timezone_name))
+        return stamp.date()

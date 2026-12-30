@@ -47,8 +47,12 @@ def test_builds_compact_snapshot_in_metric_order(tmp_path: Path) -> None:
     snapshot = service(
         tmp_path,
         (
-            observation("a", "sleep.score.overall", 80, datetime(2026, 8, 1, tzinfo=UTC), unit="score"),
-            observation("b", "sleep.score.overall", 90, datetime(2026, 8, 2, tzinfo=UTC), unit="score"),
+            observation(
+                "a", "sleep.score.overall", 80, datetime(2026, 8, 1, tzinfo=UTC), unit="score"
+            ),
+            observation(
+                "b", "sleep.score.overall", 90, datetime(2026, 8, 2, tzinfo=UTC), unit="score"
+            ),
             observation("c", "sleep.average_stress", 20, datetime(2026, 8, 1, tzinfo=UTC)),
         ),
     ).build(
@@ -76,9 +80,7 @@ def test_builds_compact_snapshot_in_metric_order(tmp_path: Path) -> None:
 
 
 def test_empty_registered_metric_is_explicit_not_invented(tmp_path: Path) -> None:
-    snapshot = service(tmp_path, ()).build(
-        SnapshotQuery(metrics=("sleep.score.overall",))
-    )
+    snapshot = service(tmp_path, ()).build(SnapshotQuery(metrics=("sleep.score.overall",)))
 
     metric = snapshot.metrics[0]
     assert metric.observation_count == 0

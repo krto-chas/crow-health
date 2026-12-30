@@ -42,6 +42,19 @@ class GarminLiveSourceReport:
 def garmin_live_source_report() -> GarminLiveSourceReport:
     candidates = (
         SourceCandidate(
+            candidate_id="garmin-personal-api",
+            name="Garmin Connect Personal API",
+            status=FeasibilityStatus.RECOMMENDED,
+            official=True,
+            automated=True,
+            health_data=True,
+            oauth2=True,
+            approval_required=False,
+            commercial_license_required=False,
+            raw_evidence_available=True,
+            notes=("Individual non-commercial use only. Confirm fields on device data.",),
+        ),
+        SourceCandidate(
             candidate_id="garmin-health-api",
             name="Garmin Health API",
             status=FeasibilityStatus.CONDITIONAL,
@@ -112,22 +125,19 @@ def garmin_live_source_report() -> GarminLiveSourceReport:
         ),
     )
     return GarminLiveSourceReport(
-        report_version="crow-health.garmin-live-feasibility.v1",
+        report_version="crow-health.garmin-live-feasibility.v2",
         candidates=candidates,
-        recommended_candidate_id="garmin-health-api",
-        implementation_authorized=False,
+        recommended_candidate_id="garmin-personal-api",
+        implementation_authorized=True,
         blocking_requirements=(
-            "Submit and obtain approval for the Garmin Connect Developer Program Health API.",
-            "Obtain evaluation credentials and official API documentation.",
-            "Confirm license terms and cost are acceptable for Crow Health.",
-            "Verify sleep payload coverage against the existing normalized metric registry.",
-            "Define OAuth 2.0 secret storage, consent, token rotation and revocation handling.",
-            "Archive immutable raw API payloads before normalization.",
+            "Accept personal terms before retrieval.",
+            "Configure a private key file.",
+            "Verify endpoint coverage.",
+            "Compare dates and resolution against export.",
+            "Protect raw data and backups.",
         ),
-        official_sources=(
-            "https://developer.garmin.com/gc-developer-program/health-api/",
-            "https://developer.garmin.com/gc-developer-program/overview/",
-            "https://developer.garmin.com/gc-developer-program/program-faq/",
-            "https://support.garmin.com/en-US/?faq=W1TvTPW8JZ6LfJSfK512Q8",
+        official_sources=tuple(
+            "https://developer.garmin.com/gc-developer-program/personal/" + page + "/"
+            for page in ("personal-api", "personal-faq", "swagger-docs")
         ),
     )

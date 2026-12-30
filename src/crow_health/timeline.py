@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time
+from datetime import date, datetime
+from typing import Protocol
 
 from crow_health.evidence.models import Observation
-from crow_health.storage import JsonlObservationIndex, ObservationQuery
+from crow_health.storage import ObservationQuery
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,10 +35,14 @@ class TimelineResult:
     excluded_without_timestamp: int
 
 
+class QuerySource(Protocol):
+    def query(self, query: ObservationQuery) -> tuple[Observation, ...]: ...
+
+
 class ObservationTimeline:
     """Time-ordered view over indexed observations without changing evidence storage."""
 
-    def __init__(self, index: JsonlObservationIndex) -> None:
+    def __init__(self, index: QuerySource) -> None:
         self._index = index
 
     def query(self, query: TimelineQuery) -> TimelineResult:
@@ -57,6 +62,8 @@ class ObservationTimeline:
         for observation in observations:
             if observation.observed_at is None:
                 excluded += 1
+                continue
+            if query.day is not None and observation.analysis_day() != query.day:
                 continue
             if query.metric_prefix is not None and not observation.metric.startswith(
                 query.metric_prefix
@@ -100,9 +107,7 @@ def _resolved_range(query: TimelineQuery) -> tuple[datetime | None, datetime | N
         return query.observed_from, query.observed_to
     if query.observed_from is not None or query.observed_to is not None:
         raise ValueError("day cannot be combined with observed_from or observed_to")
-    start = datetime.combine(query.day, time.min, tzinfo=UTC)
-    end = datetime.combine(query.day, time.max, tzinfo=UTC)
-    return start, end
+    return None, None
 
 
 def _group_id(observed_at: datetime, evidence_id: str, parser_name: str) -> str:

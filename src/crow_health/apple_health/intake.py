@@ -35,7 +35,11 @@ class AppleHealthManifestIntake:
 
     def authorize(self, authorization: str | None) -> None:
         prefix = "Bearer "
-        supplied = authorization[len(prefix):] if authorization and authorization.startswith(prefix) else ""
+        supplied = (
+            authorization[len(prefix) :]
+            if authorization and authorization.startswith(prefix)
+            else ""
+        )
         if not hmac.compare_digest(supplied, self._token):
             raise PermissionError("Invalid intake token")
 

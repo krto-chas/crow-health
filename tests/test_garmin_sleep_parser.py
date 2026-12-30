@@ -59,6 +59,9 @@ def test_parser_normalizes_observed_sleep_schema() -> None:
 
     assert result.errors == ()
     assert len(result.records) == 27
+    assert result.records[0].analysis_day().isoformat() == "2026-08-01"
+    assert result.records[0].observed_from == result.records[0].observed_at
+    assert result.records[0].observed_to == datetime(2026, 8, 1, 5, 30, tzinfo=UTC)
     metrics = {record.metric: record for record in result.records}
     assert metrics["sleep.deep_seconds"].value == 5400
     assert metrics["sleep.score.overall"].value == 87

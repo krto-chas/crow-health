@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — RC1 passes 7–12
+
+- Refresh the Personal API decision and add manual probes with optional content-addressed evidence.
+- Require a separate bearer secret for reads. Limit public health output to process status and API version.
+- Introduce an opt-in PostgreSQL backend and verified JSONL copy command.
+- Preserve sleep intervals and source calendar dates. Handle appended JSONL rows before reindexing.
+- Add offline tests, PostgreSQL CI and formatting cleanup.
+
+
 ## Unreleased — RC1 Pass 6
 
 - Added a repeatable Docker image and Docker Compose deployment for the Crow Health API.

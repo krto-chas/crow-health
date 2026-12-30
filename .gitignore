@@ -5,3 +5,11 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .env
+
+.env.*
+!.env.example
+data/
+secrets/
+*.key
+*.jsonl
+.codex/

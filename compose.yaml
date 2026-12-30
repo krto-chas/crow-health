@@ -7,11 +7,14 @@ services:
     ports:
       - "${CROW_HEALTH_BIND_ADDRESS:-127.0.0.1}:${CROW_HEALTH_PORT:-8000}:8000"
     environment:
+      CROW_HEALTH_READ_TOKEN_FILE: "${CROW_HEALTH_READ_TOKEN_FILE:-}"
+      CROW_HEALTH_DATABASE_URL_FILE: "${CROW_HEALTH_DATABASE_URL_FILE:-}"
       CROW_HEALTH_STORE: /srv/crow-data/health/observations/observations.jsonl
       CROW_HEALTH_INDEX: /srv/crow-data/health/observations/observations.index.jsonl
       CROW_HEALTH_APPLE_MANIFEST_ROOT: /srv/crow-data/health/evidence/apple-health-manifests
       CROW_HEALTH_APPLE_MANIFEST_TOKEN: "${CROW_HEALTH_APPLE_MANIFEST_TOKEN:-}"
     volumes:
+      - /srv/crow-config/health/api:/run/crow:ro
       - /srv/crow-data/health:/srv/crow-data/health
     healthcheck:
       test:

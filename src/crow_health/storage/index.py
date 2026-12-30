@@ -79,7 +79,13 @@ class JsonlObservationIndex:
         return tuple(result)
 
     def query(self, query: ObservationQuery) -> tuple[Observation, ...]:
-        matches = tuple(entry for entry in self.entries() if _matches(entry, query))
+        entries = self.entries()
+        # A writer may have appended since the last rebuild. Never silently omit the tail.
+        if self._store_path.exists():
+            end = entries[-1].byte_offset + entries[-1].byte_length if entries else 0
+            if end != self._store_path.stat().st_size:
+                entries = self._scan_store()
+        matches = tuple(entry for entry in entries if _matches(entry, query))
         if not matches or not self._store_path.exists():
             return ()
 
@@ -143,9 +149,8 @@ def _matches(entry: ObservationIndexEntry, query: ObservationQuery) -> bool:
         return False
     if query.parser_name is not None and entry.parser_name != query.parser_name:
         return False
-    if (
-        query.observed_from is not None
-        and (entry.observed_at is None or entry.observed_at < query.observed_from)
+    if query.observed_from is not None and (
+        entry.observed_at is None or entry.observed_at < query.observed_from
     ):
         return False
     return not (

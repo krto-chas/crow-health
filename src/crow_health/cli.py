@@ -49,9 +49,7 @@ def parser() -> argparse.ArgumentParser:
     inspect_json = sub.add_parser("inspect-json")
     inspect_json.add_argument("archive", type=Path)
     inspect_json.add_argument("member_path")
-    inspect_json.add_argument(
-        "--output", type=Path, default=Path("data/json_schema_profile.json")
-    )
+    inspect_json.add_argument("--output", type=Path, default=Path("data/json_schema_profile.json"))
 
     import_member = sub.add_parser("import-json-member")
     import_member.add_argument("archive", type=Path)
@@ -245,9 +243,7 @@ def main() -> int:
         )
         print(json.dumps([asdict(item) for item in observations], indent=2, default=str))
     elif args.command == "timeline-query":
-        result = ObservationTimeline(
-            JsonlObservationIndex(args.store, args.index)
-        ).query(
+        result = ObservationTimeline(JsonlObservationIndex(args.store, args.index)).query(
             TimelineQuery(
                 observed_from=args.observed_from,
                 observed_to=args.observed_to,

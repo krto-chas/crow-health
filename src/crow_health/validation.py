@@ -62,13 +62,9 @@ def validate_store(
         observation_count=len(observations),
         index_entry_count=len(entries),
         metric_counts=dict(sorted(Counter(item.metric for item in observations).items())),
-        parser_counts=dict(
-            sorted(Counter(item.parser_name for item in observations).items())
-        ),
+        parser_counts=dict(sorted(Counter(item.parser_name for item in observations).items())),
         source_count=len({item.source_evidence_id for item in observations}),
-        observations_without_timestamp=sum(
-            item.observed_at is None for item in observations
-        ),
+        observations_without_timestamp=sum(item.observed_at is None for item in observations),
         observed_from=min(timestamps) if timestamps else None,
         observed_to=max(timestamps) if timestamps else None,
         index_matches_store=observation_ids == index_ids,

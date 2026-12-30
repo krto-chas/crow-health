@@ -36,7 +36,7 @@ id -g
 
 Set `CROW_HEALTH_UID` and `CROW_HEALTH_GID` in `.env` to those values. The defaults are `1000:1000`.
 
-The API binds to `127.0.0.1` by default. If a trusted LAN client must connect directly, set `CROW_HEALTH_BIND_ADDRESS` to the Debian server LAN address. Do not expose the service directly to the public Internet. TLS and general API authentication are outside this pass.
+Keep the default loopback binding. Use a TLS reverse proxy for remote access. The read API and OpenAPI documentation return 503 until configured. Create /srv/crow-config/health/api for the container UID, mode 0700. Follow [credential and migration steps](PERSONAL.md) before switching backends. Keep the Garmin key outside the web container.
 
 If Apple Health manifest intake is intentionally enabled, set a strong `CROW_HEALTH_APPLE_MANIFEST_TOKEN` in `.env`. Do not commit `.env`.
 
@@ -92,4 +92,4 @@ docker compose down
 
 ## Evidence boundary
 
-This deployment does not add a database, reverse proxy, TLS termination, general API authentication, automatic backup, automatic Garmin retrieval or background Apple Health collection. Those remain separate, reviewable concerns.
+The health endpoint indicates process liveness only. Verify an authenticated statistics query after startup. Compose supplies the API, not the database server, TLS, backups or background collection.

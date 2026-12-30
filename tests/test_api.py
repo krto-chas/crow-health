@@ -40,7 +40,10 @@ def _client(tmp_path: Path) -> TestClient:
     )
     index_path = tmp_path / "observations.index.jsonl"
     JsonlObservationIndex(store_path, index_path).rebuild()
-    return TestClient(create_app(store_path=store_path, index_path=index_path))
+    return TestClient(
+        create_app(store_path=store_path, index_path=index_path, read_token="test-read"),
+        headers={"Authorization": "Bearer test-read"},
+    )
 
 
 def test_health_exposes_versioned_read_only_runtime(tmp_path: Path) -> None:

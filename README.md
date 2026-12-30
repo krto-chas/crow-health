@@ -1,6 +1,8 @@
-# Crow Health RC0 — Evidence Foundation
+# Crow Health · RC1 passes 7–12
 
-RC0 receives a Garmin export, archives it unchanged, inventories files and profiles JSON structures. It does not normalize health records, analyze health, publish to Home Assistant or make medical claims.
+Single-owner health data tools for personal, non-commercial use. Import historical Garmin sleep exports, inspect current Personal API data manually and read statistics through an authenticated FastAPI service. No diagnosis or prediction.
+
+See [status](docs/STATUS.md), [personal collection and migration](docs/PERSONAL.md) and [deployment](docs/DEPLOYMENT.md). Existing clients must configure a read credential before upgrading.
 
 ## Windows / Git Bash
 
